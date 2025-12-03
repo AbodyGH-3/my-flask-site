@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Login / Register (Glass + Galaxy Background + Theme Toggle)</title>
+
+<style>
+    :root{
+        --glass-bg: rgba(255,255,255,0.06);
+        --glass-border: rgba(255,255,255,0.16);
+        --accent: #ffffff;
+        --bg-main: #000;
+        --particle-color-base-r: 200;
+        --particle-color-base-g: 200;
+        --particle-color-base-b: 255;
+    }
+
+    /* LIGHT GREY THEME */
+    :root.grey-theme{
+        --glass-bg: rgba(50,50,50,0.45);
+        --glass-border: rgba(255,255,255,0.1);
+        --accent: #e5e5e5;
+        --bg-main: #3a3a3a;
+        --particle-color-base-r: 160;
+        --particle-color-base-g: 160;
+        --particle-color-base-b: 180;
+    }
+
+    html,body{
+        margin:0;
+        height:100%;
+        overflow:hidden;
+        font-family: "Segoe UI", Roboto, sans-serif;
+        color:var(--accent);
+        background:var(--bg-main);
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        transition: background 0.5s ease, color 0.5s ease;
+    }
+
+    #themeToggle{
+        position:fixed;
+        top:20px;
+        right:20px;
+        padding:10px 16px;
+        border:none;
+        border-radius:12px;
+        cursor:pointer;
+        background:var(--glass-bg);
+        border:1px solid var(--glass-border);
+        color:var(--accent);
+        font-weight:600;
+        backdrop-filter: blur(14px);
+    }
+
+    #galaxyCanvas{
+        position:fixed;
+        top:0;
+        left:0;
+        width:100vw;
+        height:100vh;
+        z-index:0;
+        pointer-events:none;
+    }
+
+    .fog{
+        position:fixed;
+        inset:0;
+        background: radial-gradient(circle at 30% 50%, rgba(60,80,150,0.12), transparent 50%),
+                    radial-gradient(circle at 70% 20%, rgba(150,80,200,0.08), transparent 60%);
+        filter: blur(60px);
+        opacity:0.55;
+        z-index:-1;
+        pointer-events:none;
+        animation: fogMove 28s ease-in-out infinite alternate;
+    }
+
+    @keyframes fogMove{
+        from { transform: translate(-40px, -20px) scale(1.05); }
+        to   { transform: translate(40px, 20px) scale(1); }
+    }
+
+    .container{
+        width:420px;
+        padding:36px;
+        border-radius:20px;
+        background: var(--glass-bg);
+        border:1px solid var(--glass-border);
+        backdrop-filter: blur(20px) saturate(180%);
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        box-shadow: 0 28px 80px rgba(0,0,0,0.35); /* SHADOW KEPT */
+        z-index:10;
+        transition: background 0.5s ease, border 0.5s ease;
+    }
+
+    h2{
+        margin:0 0 18px 0;
+        font-size:32px;
+        font-weight:700;
+        letter-spacing:0.4px;
+        text-align:center;
+    }
+
+    /* INPUT GROUP WITH ICONS */
+    .input-group{
+        position:relative;
+        margin-bottom:14px;
+        text-align:left;
+    }
+
+    .input-label{
+        display:block;
+        margin-bottom:6px;
+        font-size:13px;
+        opacity:0.9;
+    }
+
+    .input-field{
+        width:100%;
+        padding:12px;
+        padding-right:42px; /* space for icon */
+        border-radius:10px;
+        border:none;
+        outline:none;
+        background:rgba(255,255,255,0.08);
+        color:var(--accent);
+        font-size:15px;
+        box-sizing:border-box;
+        transition: background 0.5s ease, color 0.5s ease;
+    }
+
+    .icon{
+        position:absolute;
+        right:12px;
+        top:42px;
+        transform:translateY(-50%);
+        font-size:18px;
+        opacity:0.65;
+        pointer-events:none;
+    }
+
+    .row{
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        margin-top:8px;
+    }
+
+    .left{ display:flex; align-items:center; gap:8px; }
+    .checkbox{ width:16px; height:16px; }
+
+    .forgot{
+        font-size:13px;
+        cursor:pointer;
+        opacity:0.8;
+        text-decoration:underline;
+    }
+
+    .btn{
+        width:100%;
+        padding:12px 14px;
+        border-radius:26px;
+        margin-top:18px;
+        border:none;
+        background:white;
+        color:#000;
+        font-weight:600;
+        cursor:pointer;
+        box-shadow:0 6px 22px rgba(0,0,0,0.35);
+    }
+
+    :root.grey-theme .btn{
+        background:#333;
+        color:#fff;
+    }
+
+    .switch{ margin-top:16px; text-align:center; font-size:14px; }
+    .switch span{ cursor:pointer; font-weight:700; text-decoration:underline; }
+    .status{ margin-top:14px; font-size:14px; color:#cfe8d4; text-align:center; }
+
+    @media (max-width:480px){
+        .container{ width:92%; padding:20px; border-radius:14px; }
+        h2{ font-size:24px; }
+    }
+</style>
+</head>
+<body>
+
+<button id="themeToggle">Toggle Theme</button>
+<canvas id="galaxyCanvas"></canvas>
+<div class="fog"></div>
+
+<div class="container" id="formBox">
+
+    <div id="loginForm">
+        <h2>Login</h2>
+
+        <div class="input-group">
+            <label class="input-label">Email</label>
+            <input class="input-field" type="email" id="loginEmail" placeholder="you@example.com">
+            <span class="icon">📧</span>
+        </div>
+
+        <div class="input-group">
+            <label class="input-label">Password</label>
+            <input class="input-field" type="password" id="loginPassword" placeholder="Your password">
+            <span class="icon">🔒</span>
+        </div>
+
+        <div class="row">
+            <div class="left">
+                <input class="checkbox" type="checkbox" id="rememberMe">
+                <label style="cursor:pointer;">Remember me</label>
+            </div>
+            <a class="forgot" onclick="forgotPassword()">Forgot Password?</a>
+        </div>
+
+        <button class="btn" onclick="login()">Login</button>
+
+        <p class="switch">Don’t have an account? <span onclick="showRegister()">Register</span></p>
+        <div id="loginStatus" class="status" style="display:none;"></div>
+    </div>
+
+    <div id="registerForm" style="display:none;">
+        <h2>Register</h2>
+
+        <div class="input-group">
+            <label class="input-label">Email</label>
+            <input class="input-field" type="email" id="regEmail" placeholder="you@example.com">
+            <span class="icon">📧</span>
+        </div>
+
+        <div class="input-group">
+            <label class="input-label">Password</label>
+            <input class="input-field" type="password" id="regPassword" placeholder="Choose a password">
+            <span class="icon">🔒</span>
+        </div>
+
+        <button class="btn" onclick="register()">Create Account</button>
+
+        <p class="switch">Already have an account? <span onclick="showLogin()">Login</span></p>
+        <div id="regStatus" class="status" style="display:none;"></div>
+    </div>
+
+</div>
+
+<!-- SCRIPT SECTION UNCHANGED (your full JS kept exactly the same) -->
+<script>
+const canvas = document.getElementById("galaxyCanvas");
+const ctx = canvas.getContext("2d");
+let particles = [];
+let w, h;
+let cursor = { x: -9999, y: -9999 };
+
+window.addEventListener("mousemove", (e) => { cursor.x = e.clientX; cursor.y = e.clientY; });
+window.addEventListener("mouseleave", () => { cursor.x = -9999; cursor.y = -9999; });
+
+function resize(){ canvas.width = w = window.innerWidth; canvas.height = h = window.innerHeight; }
+resize();
+window.addEventListener("resize", resize);
+
+class Star {
+    constructor(){ this.reset(); this.z = Math.random() * 0.8 + 0.2; }
+    reset(){
+        this.x = Math.random() * w;
+        this.y = -Math.random() * (h * 0.6) - 8;
+        this.size = Math.random()*1.8 + 0.4;
+        this.speed = Math.random()*0.5 + 0.4;
+        this.alpha = Math.random()*0.6 + 0.25;
+        this.color = this.computeColor();
+        this.z = Math.random() * 0.8 + 0.2;
+    }
+    computeColor(){
+        return `rgba(${parseInt(getComputedStyle(document.documentElement).getPropertyValue('--particle-color-base-r')) + Math.random()*55}, ${parseInt(getComputedStyle(document.documentElement).getPropertyValue('--particle-color-base-g')) + Math.random()*55}, ${parseInt(getComputedStyle(document.documentElement).getPropertyValue('--particle-color-base-b'))}, ${this.alpha})`;
+    }
+    update(){
+        const dx = this.x - cursor.x;
+        const dy = this.y - cursor.y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        const radius = 90;
+        if(dist < radius){
+            const force = (radius - dist) / radius;
+            const angle = Math.atan2(dy, dx);
+            this.x += Math.cos(angle) * force * 3.5;
+            this.y += Math.sin(angle) * force * 3.5;
+        }
+        this.y += this.speed;
+        if(this.y > h + 12) this.reset();
+    }
+    draw(){
+        const offsetX = (cursor.x - w/2) * 0.02 * this.z;
+        const offsetY = (cursor.y - h/2) * 0.02 * this.z;
+        ctx.beginPath();
+        ctx.fillStyle = this.color;
+        ctx.arc(this.x + offsetX, this.y + offsetY, this.size, 0, Math.PI*2);
+        ctx.fill();
+    }
+}
+
+function rebuildParticles(){
+    particles = [];
+    for(let i=0;i<500;i++){ particles.push(new Star()); }
+}
+
+rebuildParticles();
+
+function animate(){
+    ctx.clearRect(0,0,w,h);
+    particles.forEach(p => { p.update(); p.draw(); });
+    particles.forEach(p => {
+        const offsetX = (cursor.x - w/2) * 0.02 * p.z;
+        const offsetY = (cursor.y - h/2) * 0.02 * p.z;
+        const dx = p.x + offsetX - cursor.x;
+        const dy = p.y + offsetY - cursor.y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if(dist < 120){
+            ctx.beginPath();
+            ctx.moveTo(p.x + offsetX, p.y + offsetY);
+            ctx.lineTo(cursor.x, cursor.y);
+            ctx.strokeStyle = `rgba(255,255,255,${0.6 * (1 - dist/120)})`;
+            ctx.lineWidth = 1;
+            ctx.shadowBlur = 6;
+            ctx.shadowColor = 'rgba(180,220,255,0.8)';
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+    });
+    requestAnimationFrame(animate);
+}
+animate();
+</script>
+
+<script>
+let db = JSON.parse(localStorage.getItem("usersDB") || "{}");
+function saveDB(){ localStorage.setItem("usersDB", JSON.stringify(db)); }
+const REMEMBER_KEY = "rememberedUserEmail";
+
+window.addEventListener('DOMContentLoaded', () => {
+    const remembered = localStorage.getItem(REMEMBER_KEY);
+    if (remembered) {
+        document.getElementById('loginEmail').value = remembered;
+        document.getElementById('rememberMe').checked = true;
+    }
+});
+
+function showRegister(){ loginForm.style.display="none"; registerForm.style.display="block"; }
+function showLogin(){ loginForm.style.display="block"; registerForm.style.display="none"; }
+function forgotPassword(){ const email = prompt("Enter your account email (demo)"); if(!email) return; if(!db[email]) return alert("No account found."); alert("Reset link sent (demo)."); }
+
+function register(){
+    const email = regEmail.value.trim().toLowerCase();
+    const password = regPassword.value;
+    const status = regStatus;
+    status.style.display="none";
+    if(!email || !password){ status.textContent="Please provide both email and password."; status.style.display="block"; return; }
+    if(db[email]){ status.textContent="User already exists."; status.style.display="block"; return; }
+    db[email] = { password: password };
+    saveDB();
+    status.textContent="Account created — you can now log in.";
+    status.style.display="block";
+    setTimeout(showLogin, 800);
+}
+
+function login(){
+    const email = loginEmail.value.trim().toLowerCase();
+    const password = loginPassword.value;
+    const status = loginStatus;
+    status.style.display="none";
+    if(!email || !password){ status.textContent="Please enter email and password."; status.style.display="block"; return; }
+    if(!db[email]){ status.textContent="User not found."; status.style.display="block"; return; }
+    if(db[email].password !== password){ status.textContent="Incorrect password."; status.style.display="block"; return; }
+    if(rememberMe.checked){ localStorage.setItem(REMEMBER_KEY, email); } else { localStorage.removeItem(REMEMBER_KEY); }
+    status.textContent="Login successful! (demo)";
+    status.style.display="block";
+    loginPassword.value="";
+}
+
+// THEME TOGGLE
+const themeToggle = document.getElementById("themeToggle");
+const root = document.documentElement;
+
+function toggleTheme(){
+    root.classList.toggle("grey-theme");
+    rebuildParticles();
+}
+
+themeToggle.addEventListener("click", toggleTheme);
+</script>
+
+</body>
+</html>
